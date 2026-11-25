@@ -520,3 +520,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # The Pages artifact is the whole built site, secret folders included, and on a public repo any
+  # signed-in GitHub user can download a run's artifacts. Delete it once the deploy has used it.
+  cleanup:
+    needs: [build, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete this run's artifacts (they would reveal the secret paths)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          for id in $(gh api "repos/$REPO/actions/runs/$RUN/artifacts" -q '.artifacts[].id'); do
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id"
+            echo "Deleted artifact $id"
+          done
