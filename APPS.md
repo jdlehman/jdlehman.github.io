@@ -139,6 +139,8 @@ Songwriter is **unlisted** at `/songwriter/`, built from the midi_studio repo (`
 
 Score Reader is **public** at `/score-reader/` (listed in `src/apps.config.ts`, so it is on the landing page and in the sitemap), but the hub doesn't build it. It is a public repo (`jdlehman/score-reader`, AGPL, because it runs Audiveris) with its own GitHub Pages workflow, and GitHub serves a project site of this account under the hub's domain, at `/<repo>/`. The hub's analytics and share metadata don't reach it: its page has its own. Don't add a `score-reader` folder to the hub: it would clash with the project site. Keep the AGPL code out of the hub and out of the private repos; Sectional only links to it and opens the `.mxl` files it saves.
 
+Homebase (jdlehman/family_calendar) is **secret** at `/<HOMEBASE_SLUG>/`. It builds with a relative `base: './'`, so the UUID is only in the hub secret, not in its repo.
+
 recipe_viewer is **unlisted** at `/recipes/`. It used to be secret at `/<RECIPE_VIEWER_SLUG>/`; that
 path now holds only a redirect to `/recipes/` and a service worker that retires installed copies.
 

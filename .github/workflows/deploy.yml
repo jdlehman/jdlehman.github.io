@@ -297,6 +297,43 @@ jobs:
           touch "dist/$UUID/.unlisted"
           echo "Old recipe_viewer URL now redirects to /recipes/ (UUID hidden)"
 
+      # Homebase (jdlehman/family_calendar): secret at /<HOMEBASE_SLUG>/. Never linked, no
+      # analytics, and the page carries its own robots/referrer tags. The app builds with a
+      # relative base, so the UUID exists only in this secret (GitHub masks it in the logs).
+      - name: Checkout family_calendar (private, secret path)
+        uses: actions/checkout@v4
+        with:
+          repository: jdlehman/family_calendar
+          token: ${{ secrets.APPS_PAT }}
+          path: apps/family_calendar
+        continue-on-error: true
+
+      - name: Build family_calendar
+        working-directory: apps/family_calendar
+        run: |
+          if [ -f package.json ]; then
+            npm ci
+            npm run build
+          fi
+
+      - name: Merge family_calendar into hub dist (secret path from HOMEBASE_SLUG)
+        env:
+          HOMEBASE_SLUG: ${{ secrets.HOMEBASE_SLUG }}
+        run: |
+          if ! echo "$HOMEBASE_SLUG" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
+            echo "ERROR: HOMEBASE_SLUG missing or not a UUID"
+            echo "Generate one: node -e \"console.log(crypto.randomUUID())\" and add it as a hub secret"
+            exit 1
+          fi
+          if [ -d apps/family_calendar/dist ]; then
+            mkdir -p "dist/$HOMEBASE_SLUG"
+            cp -r apps/family_calendar/dist/* "dist/$HOMEBASE_SLUG/"
+            touch "dist/$HOMEBASE_SLUG/.unlisted"   # marker: no analytics, noindex; removed before upload
+            echo "Merged family_calendar -> secret path (UUID hidden)"
+          else
+            echo "No family_calendar build found"
+          fi
+
       # --- Add more public apps by duplicating the 3 steps above ---
       # For unlisted UUID apps, duplicate the recipe_viewer block:
       # 1. Add validation for NEW_APP_SLUG in the Validate step
