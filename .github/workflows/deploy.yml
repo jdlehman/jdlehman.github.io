@@ -309,11 +309,13 @@ jobs:
         continue-on-error: true
 
       - name: Build family_calendar
-        working-directory: apps/family_calendar
         run: |
-          if [ -f package.json ]; then
+          if [ -f apps/family_calendar/package.json ]; then
+            cd apps/family_calendar
             npm ci
             npm run build
+          else
+            echo "family_calendar not checked out; skipping"
           fi
 
       - name: Merge family_calendar into hub dist (secret path from HOMEBASE_SLUG)
