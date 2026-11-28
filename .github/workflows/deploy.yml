@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout hub
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -37,7 +39,10 @@ jobs:
 
       # --- Private app integration ---
       # Each app is a private repo that builds to static HTML. We check it out
-      # with a PAT, build it, and copy its output into the hub's dist/<slug>.
+      # with that repo's own read-only deploy key (hub secret DEPLOY_KEY_<REPO>;
+      # it can read only that one repo), build it, and copy its output into the
+      # hub's dist/<slug>. persist-credentials: false keeps the key off the disk
+      # while the apps' npm installs and builds run.
       # Apps can use any stack (Vite, Astro, Next static, plain) — just ensure
       # the build output dir matches the config. If a repo/secret is missing,
       # we keep the hub's fallback page for that slug.
@@ -49,7 +54,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: jdlehman/water_drop_bench
-          token: ${{ secrets.APPS_PAT }}
+          ssh-key: ${{ secrets.DEPLOY_KEY_WATER_DROP_BENCH }}
+          persist-credentials: false
           path: apps/water_drop_bench
           # uncomment if you use a non-default branch:
           # ref: main
@@ -84,7 +90,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: jdlehman/water_for_coffee_crafter
-          token: ${{ secrets.APPS_PAT }}
+          ssh-key: ${{ secrets.DEPLOY_KEY_WATER_FOR_COFFEE_CRAFTER }}
+          persist-credentials: false
           path: apps/water_for_coffee_crafter
         continue-on-error: true
 
@@ -115,7 +122,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: jdlehman/meticulous_profile_builder
-          token: ${{ secrets.APPS_PAT }}
+          ssh-key: ${{ secrets.DEPLOY_KEY_METICULOUS_PROFILE_BUILDER }}
+          persist-credentials: false
           path: apps/meticulous_profile_builder
         continue-on-error: true
 
@@ -146,7 +154,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: jdlehman/midi_studio
-          token: ${{ secrets.APPS_PAT }}
+          ssh-key: ${{ secrets.DEPLOY_KEY_MIDI_STUDIO }}
+          persist-credentials: false
           path: apps/midi_studio
         continue-on-error: true
 
@@ -240,7 +249,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: jdlehman/recipe_viewer
-          token: ${{ secrets.APPS_PAT }}
+          ssh-key: ${{ secrets.DEPLOY_KEY_RECIPE_VIEWER }}
+          persist-credentials: false
           path: apps/recipe_viewer
         continue-on-error: true
 
@@ -296,45 +306,6 @@ jobs:
           sed -i 's/^          //' "dist/$UUID/index.html" "dist/$UUID/sw.js"
           touch "dist/$UUID/.unlisted"
           echo "Old recipe_viewer URL now redirects to /recipes/ (UUID hidden)"
-
-      # Homebase (jdlehman/family_calendar): secret at /<HOMEBASE_SLUG>/. Never linked, no
-      # analytics, and the page carries its own robots/referrer tags. The app builds with a
-      # relative base, so the UUID exists only in this secret (GitHub masks it in the logs).
-      - name: Checkout family_calendar (private, secret path)
-        uses: actions/checkout@v4
-        with:
-          repository: jdlehman/family_calendar
-          token: ${{ secrets.APPS_PAT }}
-          path: apps/family_calendar
-        continue-on-error: true
-
-      - name: Build family_calendar
-        run: |
-          if [ -f apps/family_calendar/package.json ]; then
-            cd apps/family_calendar
-            npm ci
-            npm run build
-          else
-            echo "family_calendar not checked out; skipping"
-          fi
-
-      - name: Merge family_calendar into hub dist (secret path from HOMEBASE_SLUG)
-        env:
-          HOMEBASE_SLUG: ${{ secrets.HOMEBASE_SLUG }}
-        run: |
-          if ! echo "$HOMEBASE_SLUG" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
-            echo "ERROR: HOMEBASE_SLUG missing or not a UUID"
-            echo "Generate one: node -e \"console.log(crypto.randomUUID())\" and add it as a hub secret"
-            exit 1
-          fi
-          if [ -d apps/family_calendar/dist ]; then
-            mkdir -p "dist/$HOMEBASE_SLUG"
-            cp -r apps/family_calendar/dist/* "dist/$HOMEBASE_SLUG/"
-            touch "dist/$HOMEBASE_SLUG/.unlisted"   # marker: no analytics, noindex; removed before upload
-            echo "Merged family_calendar -> secret path (UUID hidden)"
-          else
-            echo "No family_calendar build found"
-          fi
 
       # --- Add more public apps by duplicating the 3 steps above ---
       # For unlisted UUID apps, duplicate the recipe_viewer block:

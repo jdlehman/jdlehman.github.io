@@ -33,7 +33,7 @@ jdlehman/my-app          # private repo, any stack
 ```
 
 * **Location:** `jdlehman/<repo>` — hub references it as `repository: jdlehman/<repo>` in `deploy.yml`.
-* **Visibility:** private is fine — hub authenticates with `secrets.APPS_PAT` (PAT with `repo` scope).
+* **Visibility:** private is fine — hub reads it with that repo's own read-only deploy key (hub secret `DEPLOY_KEY_<REPO>`, see §6).
 * **Do NOT enable GitHub Pages** on the private repo and do NOT add a `CNAME` there — only the hub has Pages + `inlehmansterms.net`.
 
 ## 2. Build contract
@@ -139,7 +139,7 @@ Songwriter is **unlisted** at `/songwriter/`, built from the midi_studio repo (`
 
 Score Reader is **public** at `/score-reader/` (listed in `src/apps.config.ts`, so it is on the landing page and in the sitemap), but the hub doesn't build it. It is a public repo (`jdlehman/score-reader`, AGPL, because it runs Audiveris) with its own GitHub Pages workflow, and GitHub serves a project site of this account under the hub's domain, at `/<repo>/`. The hub's analytics and share metadata don't reach it: its page has its own. Don't add a `score-reader` folder to the hub: it would clash with the project site. Keep the AGPL code out of the hub and out of the private repos; Sectional only links to it and opens the `.mxl` files it saves.
 
-Homebase (jdlehman/family_calendar) is **secret** at `/<HOMEBASE_SLUG>/`. It builds with a relative `base: './'`, so the UUID is only in the hub secret, not in its repo.
+Homebase (jdlehman/family_calendar) is **not** on this hub: it runs on Cloudflare with its own server, at its own address, so no other app's scripts share its storage. Don't add it back.
 
 recipe_viewer is **unlisted** at `/recipes/`. It used to be secret at `/<RECIPE_VIEWER_SLUG>/`; that
 path now holds only a redirect to `/recipes/` and a service worker that retires installed copies.
@@ -180,7 +180,7 @@ Public app:
 ```yaml
 - name: Checkout my-app (private)
   uses: actions/checkout@v4
-  with: { repository: jdlehman/my-app, token: ${{ secrets.APPS_PAT }}, path: apps/my-app }
+  with: { repository: jdlehman/my-app, ssh-key: ${{ secrets.DEPLOY_KEY_MY_APP }}, persist-credentials: false, path: apps/my-app }
   continue-on-error: true
 
 - name: Build my-app
@@ -213,7 +213,7 @@ Unlisted UUID app (secret `RECIPE_VIEWER_SLUG`):
 
 - name: Checkout recipe_viewer (private, unlisted UUID)
   uses: actions/checkout@v4
-  with: { repository: jdlehman/recipe_viewer, token: ${{ secrets.APPS_PAT }}, path: apps/recipe_viewer }
+  with: { repository: jdlehman/recipe_viewer, ssh-key: ${{ secrets.DEPLOY_KEY_RECIPE_VIEWER }}, persist-credentials: false, path: apps/recipe_viewer }
   continue-on-error: true
 
 - name: Build recipe_viewer
@@ -242,7 +242,14 @@ Unlisted UUID app (secret `RECIPE_VIEWER_SLUG`):
 
 ## 6. Secrets & triggers
 
-* **Hub secret `APPS_PAT`**: PAT (classic) with `repo` scope that can read each private app. Add in `jdlehman.github.io` → Settings → Secrets → Actions → `APPS_PAT`.
+* **Hub secrets `DEPLOY_KEY_<REPO>`**: one read-only deploy key per private app, so the hub can read each app and nothing else (no personal token: the hub is a public repo, and its build runs every app's npm packages). For a new app:
+  ```sh
+  ssh-keygen -t ed25519 -N '' -C hub-build-read-my_app -f /tmp/my_app_key
+  gh repo deploy-key add /tmp/my_app_key.pub -R jdlehman/my_app --title "jdlehman.github.io hub build (read-only)"
+  gh secret set DEPLOY_KEY_MY_APP -R jdlehman/jdlehman.github.io < /tmp/my_app_key
+  rm -P /tmp/my_app_key /tmp/my_app_key.pub
+  ```
+  Check out with `ssh-key:` and `persist-credentials: false` (see the examples above), so the key isn't left on disk while the apps' installs and builds run.
 
 * **Hub secret `RECIPE_VIEWER_SLUG`** (and any future `*_SLUG` for unlisted apps): UUID for the unlisted path (generate with `node -e "console.log(crypto.randomUUID())"`). Never change it or old links break. Each unlisted app MUST have its secret or hub deploy fails (validated in `deploy.yml`). Also used locally as `VITE_RECIPE_VIEWER_SLUG` in `.env.local` for fallback routes (see `src/main.tsx`). See §5.
 
