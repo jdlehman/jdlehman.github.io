@@ -255,7 +255,7 @@ Unlisted UUID app (secret `RECIPE_VIEWER_SLUG`):
 
 * **Hub secret `GA_MEASUREMENT_ID`** (optional): override `G-SC00ZQFH59` without code change.
 
-* **Auto-rebuild on private push** (optional but recommended): copy `.github/workflows/app-trigger-hub.yml.example` into the private repo as `.github/workflows/trigger-hub.yml`, set `app: "recipe_viewer"` (or your app), add secret `HUB_PAT` there (PAT that can `POST /repos/jdlehman/jdlehman.github.io/dispatches`). Hub listens on `repository_dispatch: app_updated` + `workflow_dispatch`. Without this, pushing the private repo does NOT auto-update `inlehmansterms.net` — trigger hub manually via Actions → Deploy hub → Run workflow.
+* **Auto-rebuild on private push** (optional but recommended): copy `.github/workflows/app-trigger-hub.yml.example` into the private repo as `.github/workflows/trigger-hub.yml` and add its secret `HUB_PAT`: a **fine-grained** token (github.com/settings/personal-access-tokens/new) with Repository access → Only select repositories → `jdlehman.github.io`, and Permissions → Repository → **Actions: Read and write** (nothing else). It can start the hub's deploy (`POST /repos/jdlehman/jdlehman.github.io/actions/workflows/deploy.yml/dispatches`) and can't push code. Set it in each app repo without pasting it anywhere: copy it, then `pbpaste | gh secret set HUB_PAT -R jdlehman/<repo>`. Never a classic `repo` token.
 
 ## 7. Local dev
 

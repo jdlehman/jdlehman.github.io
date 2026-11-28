@@ -1,8 +1,7 @@
-# Copy this workflow into EACH private app repo (e.g. jdlehman/water_drop_bench/.github/workflows/trigger-hub.yml)
-# It triggers the hub to rebuild whenever the app pushes to main.
-# Requires a PAT stored as secret HUB_PAT in the private app repo with repo scope,
-# or a GitHub App token with access to dispatch on jdlehman/jdlehman.github.io.
-
+# Rebuild the hub (jdlehman.github.io → inlehmansterms.net) after a push here.
+# HUB_PAT: a fine-grained token with access to jdlehman.github.io only and the permission
+# "Actions: Read and write". It can start the hub's deploy workflow and nothing else: it can't
+# push code or read other repos. How to make one: the hub's APPS.md §6.
 name: Trigger hub rebuild
 
 on:
@@ -10,14 +9,19 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   dispatch:
     runs-on: ubuntu-latest
     steps:
-      - name: Dispatch to hub
+      - name: Start the hub's deploy
+        env:
+          HUB_PAT: ${{ secrets.HUB_PAT }}
         run: |
-          curl -X POST \
+          curl --fail --show-error --silent -X POST \
             -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${{ secrets.HUB_PAT }}" \
-            https://api.github.com/repos/jdlehman/jdlehman.github.io/dispatches \
-            -d '{"event_type":"app_updated","client_payload":{"app":"water_drop_bench"}}'
+            -H "Authorization: Bearer $HUB_PAT" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/jdlehman/jdlehman.github.io/actions/workflows/deploy.yml/dispatches \
+            -d '{"ref":"main"}'

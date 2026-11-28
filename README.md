@@ -44,7 +44,7 @@ See [APPS.md](./APPS.md) — full requirements for any private app repo (npm `bu
 ## Secrets
 
 - `DEPLOY_KEY_<REPO>` (in hub): one read-only deploy key per private app; it can read only that repo. How to add one: APPS.md §6.
-- `HUB_PAT` (in each private app, if using trigger): PAT that can `POST /repos/jdlehman/jdlehman.github.io/dispatches`.
+- `HUB_PAT` (in each private app, if using trigger): a fine-grained token with access to this repo only and "Actions: Read and write", so it can start `deploy.yml` (workflow_dispatch) and nothing else. How to make one: APPS.md §6.
 
 ## Migrating from Jekyll
 
