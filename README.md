@@ -37,13 +37,13 @@ See [APPS.md](./APPS.md) — full requirements for any private app repo (npm `bu
 
 ## Deploy
 
-- Push to `main` triggers `.github/workflows/deploy.yml` → builds hub, pulls each private app via `secrets.APPS_PAT`, merges to `dist/`, deploys to Pages.
+- Push to `main` triggers `.github/workflows/deploy.yml` → builds hub, pulls each private app with its own read-only deploy key (`secrets.DEPLOY_KEY_<REPO>`), merges to `dist/`, deploys to Pages.
 - Ensure repo Settings → Pages → Source = **GitHub Actions**.
 - `public/CNAME` must stay `inlehmansterms.net` (copied to `dist/CNAME`).
 
 ## Secrets
 
-- `APPS_PAT` (in hub): PAT with `repo` scope that can read each private app repo.
+- `DEPLOY_KEY_<REPO>` (in hub): one read-only deploy key per private app; it can read only that repo. How to add one: APPS.md §6.
 - `HUB_PAT` (in each private app, if using trigger): PAT that can `POST /repos/jdlehman/jdlehman.github.io/dispatches`.
 
 ## Migrating from Jekyll
